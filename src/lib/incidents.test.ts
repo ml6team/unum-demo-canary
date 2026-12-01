@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   activeIncidents,
   affectedServiceNames,
+  filterByService,
   groupByDay,
   historyStart,
   incidentState,
   pastIncidents,
+  searchForService,
+  serviceFromSearch,
   upcomingMaintenance,
   updatesNewestFirst,
 } from './incidents';
@@ -153,5 +156,65 @@ describe('affectedServiceNames', () => {
       affectedServiceIds: ['web', 'gone', 'api'],
     });
     expect(affectedServiceNames(subject, services)).toEqual(['API', 'Web app']);
+  });
+});
+
+describe('filterByService', () => {
+  const list = [
+    incident('a', '2026-09-30T10:00:00Z', '2026-09-30T11:00:00Z', { affectedServiceIds: ['git'] }),
+    incident('b', '2026-09-29T10:00:00Z', '2026-09-29T11:00:00Z', {
+      affectedServiceIds: ['api', 'web'],
+    }),
+    incident('c', '2026-09-28T10:00:00Z', '2026-09-28T11:00:00Z', {
+      affectedServiceIds: ['git', 'api'],
+    }),
+  ];
+
+  it('AC1: null keeps every incident', () => {
+    expect(filterByService(list, null).map((i) => i.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('AC2: keeps only incidents that affected the service', () => {
+    expect(filterByService(list, 'git').map((i) => i.id)).toEqual(['a', 'c']);
+  });
+
+  it('AC3: days without a matching incident are absent after grouping', () => {
+    expect(groupByDay(filterByService(list, 'git')).map((g) => g.day)).toEqual([
+      '2026-09-30',
+      '2026-09-28',
+    ]);
+  });
+
+  it('AC4: a service with no incidents gives an empty list', () => {
+    expect(filterByService(list, 'search')).toEqual([]);
+  });
+});
+
+describe('serviceFromSearch', () => {
+  const svcs = [
+    { id: 'git', name: 'Git operations', description: '', status: 'operational' as const },
+    { id: 'api', name: 'API', description: '', status: 'operational' as const },
+  ];
+
+  it('AC5: reads a known service id from the query string', () => {
+    expect(serviceFromSearch('?service=git', svcs)).toBe('git');
+  });
+
+  it('AC1: no service in the URL means all services', () => {
+    expect(serviceFromSearch('', svcs)).toBeNull();
+  });
+
+  it('AC6: an unknown service id falls back to all services', () => {
+    expect(serviceFromSearch('?service=nope', svcs)).toBeNull();
+  });
+});
+
+describe('searchForService', () => {
+  it('AC5: builds the query string for a service', () => {
+    expect(searchForService('git')).toBe('?service=git');
+  });
+
+  it('AC5: is empty for all services', () => {
+    expect(searchForService(null)).toBe('');
   });
 });
