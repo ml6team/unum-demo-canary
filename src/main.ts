@@ -10,6 +10,7 @@ import {
   upcomingMaintenance,
   updatesNewestFirst,
 } from './lib/incidents';
+import { formatLocalDateTime, lastIncidentFor, lastIncidentText } from './lib/lastIncident';
 import { overallStatus, STATUS_LABEL, UPDATE_LABEL } from './lib/status';
 import type { Incident, Service, ServiceStatus } from './lib/types';
 
@@ -81,11 +82,21 @@ function renderOverall(): void {
   );
 }
 
+function lastIncident(service: Service): HTMLElement {
+  const last = lastIncidentFor(service.id, incidents, NOW);
+  const text = lastIncidentText(last, NOW);
+  if (last.kind === 'none') return el('p', { class: 'service-last-incident' }, [text]);
+  return el('p', { class: 'service-last-incident' }, [
+    el('time', { datetime: last.startedAt, title: formatLocalDateTime(last.startedAt) }, [text]),
+  ]);
+}
+
 function serviceRow(service: Service): HTMLLIElement {
   return el('li', { class: 'service' }, [
     el('div', { class: 'service-text' }, [
       el('h3', { class: 'service-name' }, [service.name]),
       el('p', { class: 'service-description' }, [service.description]),
+      lastIncident(service),
     ]),
     el('span', { class: `status tone-${service.status}` }, [
       icon(service.status),
