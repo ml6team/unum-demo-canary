@@ -18,6 +18,7 @@ import {
   updatesNewestFirst,
 } from './lib/incidents';
 import { overallStatus, STATUS_LABEL, UPDATE_LABEL } from './lib/status';
+import { advanceClock } from './lib/time';
 import type { Incident, Service, ServiceStatus } from './lib/types';
 
 type Child = Node | string;
@@ -137,7 +138,7 @@ const REFRESH_MS = 30_000;
 
 /** The page's clock: the fixed NOW plus the time the page has been open. */
 function pageNow(): Date {
-  return new Date(NOW.getTime() + performance.now());
+  return advanceClock(NOW, performance.now());
 }
 
 /** "Last updated 12 minutes ago" for an active incident, with the exact time on hover. */
