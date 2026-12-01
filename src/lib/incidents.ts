@@ -82,3 +82,11 @@ export function serviceFromSearch(search: string, services: Service[]): string |
 export function searchForService(serviceId: string | null): string {
   return serviceId === null ? '' : `?service=${encodeURIComponent(serviceId)}`;
 }
+
+/** What the history shows when no past incident is left to list. */
+export function emptyHistoryMessage(services: Service[], serviceId: string | null): string {
+  const selected = services.find((s) => s.id === serviceId);
+  return selected
+    ? `No past incidents for ${selected.name}.`
+    : 'No incidents reported in the last 90 days.';
+}

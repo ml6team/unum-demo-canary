@@ -4,6 +4,7 @@ import { formatDateTime, formatDay, formatIncidentDuration, formatRange } from '
 import {
   activeIncidents,
   affectedServiceNames,
+  emptyHistoryMessage,
   filterByService,
   groupByDay,
   incidentState,
@@ -200,7 +201,6 @@ function renderFilter(): void {
     selectedService = select.value === '' ? null : select.value;
     const url = `${window.location.pathname}${searchForService(selectedService)}${window.location.hash}`;
     window.history.pushState(null, '', url);
-    renderFilter();
     renderHistory();
   });
   byId('filter').replaceChildren(
@@ -212,18 +212,15 @@ function renderFilter(): void {
 window.addEventListener('popstate', () => {
   selectedService = serviceFromSearch(window.location.search, services);
   renderFilter();
-  renderFilter();
   renderHistory();
 });
 
 function renderHistory(): void {
   const groups = groupByDay(filterByService(pastIncidents(incidents, NOW), selectedService));
   if (groups.length === 0) {
-    const selected = services.find((s) => s.id === selectedService);
-    const message = selected
-      ? `No past incidents for ${selected.name}.`
-      : 'No incidents reported in the last 90 days.';
-    byId('days').replaceChildren(el('p', { class: 'empty' }, [message]));
+    byId('days').replaceChildren(
+      el('p', { class: 'empty' }, [emptyHistoryMessage(services, selectedService)]),
+    );
     return;
   }
   byId('days').replaceChildren(
