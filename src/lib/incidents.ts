@@ -65,3 +65,28 @@ export function updatesNewestFirst(incident: Incident): IncidentUpdate[] {
 export function affectedServiceNames(incident: Incident, services: Service[]): string[] {
   return services.filter((s) => incident.affectedServiceIds.includes(s.id)).map((s) => s.name);
 }
+
+/** Incidents that affected the service; every incident when `serviceId` is null. */
+export function filterByService(incidents: Incident[], serviceId: string | null): Incident[] {
+  if (serviceId === null) return incidents;
+  return incidents.filter((i) => i.affectedServiceIds.includes(serviceId));
+}
+
+/** The service selected by a `?service=<id>` query string; null for none or an unknown id. */
+export function serviceFromSearch(search: string, services: Service[]): string | null {
+  const id = new URLSearchParams(search).get('service');
+  return services.some((s) => s.id === id) ? id : null;
+}
+
+/** The query string that selects a service; empty for all services. */
+export function searchForService(serviceId: string | null): string {
+  return serviceId === null ? '' : `?service=${encodeURIComponent(serviceId)}`;
+}
+
+/** What the history shows when no past incident is left to list. */
+export function emptyHistoryMessage(services: Service[], serviceId: string | null): string {
+  const selected = services.find((s) => s.id === serviceId);
+  return selected
+    ? `No past incidents for ${selected.name}.`
+    : 'No incidents reported in the last 90 days.';
+}
