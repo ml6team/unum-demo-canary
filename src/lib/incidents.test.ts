@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   activeIncidents,
   affectedServiceNames,
+  affectedServicesLabel,
   groupByDay,
   historyStart,
   incidentState,
@@ -153,5 +154,47 @@ describe('affectedServiceNames', () => {
       affectedServiceIds: ['web', 'gone', 'api'],
     });
     expect(affectedServiceNames(subject, services)).toEqual(['API', 'Web app']);
+  });
+});
+
+describe('affectedServicesLabel', () => {
+  const services = [
+    { id: 'api', name: 'API', description: '', status: 'operational' as const },
+    { id: 'web', name: 'Web app', description: '', status: 'operational' as const },
+    { id: 'git', name: 'Git', description: '', status: 'operational' as const },
+  ];
+
+  it('AC1: shows a count for two or more affected services', () => {
+    const two = incident('a', '2026-09-09T09:12:00Z', null, { affectedServiceIds: ['api', 'web'] });
+    const three = incident('b', '2026-09-09T09:12:00Z', null, {
+      affectedServiceIds: ['api', 'web', 'git'],
+    });
+    expect(affectedServicesLabel(two, services)).toBe('Affects 2 services');
+    expect(affectedServicesLabel(three, services)).toBe('Affects 3 services');
+  });
+
+  it('AC2: names the service when exactly one is affected', () => {
+    const subject = incident('a', '2026-09-09T09:12:00Z', null, { affectedServiceIds: ['web'] });
+    expect(affectedServicesLabel(subject, services)).toBe('Affects Web app');
+  });
+
+  it('AC3: returns null when no services are affected', () => {
+    const subject = incident('a', '2026-09-09T09:12:00Z', null, { affectedServiceIds: [] });
+    expect(affectedServicesLabel(subject, services)).toBeNull();
+  });
+
+  it('AC4: gives the same line for active and resolved incidents', () => {
+    const ids = { affectedServiceIds: ['api', 'git'] };
+    const active = incident('a', '2026-09-30T09:12:00Z', null, ids);
+    const resolved = incident('b', '2026-09-09T09:12:00Z', '2026-09-09T10:00:00Z', ids);
+    expect(affectedServicesLabel(active, services)).toBe('Affects 2 services');
+    expect(affectedServicesLabel(resolved, services)).toBe('Affects 2 services');
+  });
+
+  it('AC5: counts the incident affected service list, not only known services', () => {
+    const subject = incident('a', '2026-09-09T09:12:00Z', null, {
+      affectedServiceIds: ['api', 'gone'],
+    });
+    expect(affectedServicesLabel(subject, services)).toBe('Affects 2 services');
   });
 });
