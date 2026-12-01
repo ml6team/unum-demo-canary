@@ -4,9 +4,12 @@ import { formatDateTime, formatDay, formatIncidentDuration, formatRange } from '
 import {
   activeIncidents,
   affectedServiceNames,
+  filterByService,
   groupByDay,
   incidentState,
   pastIncidents,
+  searchForService,
+  serviceFromSearch,
   upcomingMaintenance,
   updatesNewestFirst,
 } from './lib/incidents';
@@ -185,12 +188,42 @@ function renderMaintenance(): void {
   );
 }
 
+let selectedService: string | null = serviceFromSearch(window.location.search, services);
+
+function renderFilter(): void {
+  const select = el('select', { id: 'service-filter', class: 'filter-select' }, [
+    el('option', { value: '' }, ['All services']),
+    ...services.map((s) => el('option', { value: s.id }, [s.name])),
+  ]);
+  select.value = selectedService ?? '';
+  select.addEventListener('change', () => {
+    selectedService = select.value === '' ? null : select.value;
+    const url = `${window.location.pathname}${searchForService(selectedService)}${window.location.hash}`;
+    window.history.pushState(null, '', url);
+    renderFilter();
+    renderHistory();
+  });
+  byId('filter').replaceChildren(
+    el('label', { class: 'filter-label', for: 'service-filter' }, ['Service']),
+    select,
+  );
+}
+
+window.addEventListener('popstate', () => {
+  selectedService = serviceFromSearch(window.location.search, services);
+  renderFilter();
+  renderFilter();
+  renderHistory();
+});
+
 function renderHistory(): void {
-  const groups = groupByDay(pastIncidents(incidents, NOW));
+  const groups = groupByDay(filterByService(pastIncidents(incidents, NOW), selectedService));
   if (groups.length === 0) {
-    byId('days').replaceChildren(
-      el('p', { class: 'empty' }, ['No incidents reported in the last 90 days.']),
-    );
+    const selected = services.find((s) => s.id === selectedService);
+    const message = selected
+      ? `No past incidents for ${selected.name}.`
+      : 'No incidents reported in the last 90 days.';
+    byId('days').replaceChildren(el('p', { class: 'empty' }, [message]));
     return;
   }
   byId('days').replaceChildren(
@@ -217,4 +250,5 @@ byId('updated').replaceChildren(
   'Updated ',
   time(NOW.toISOString(), formatDateTime(NOW.toISOString())),
 );
+renderFilter();
 renderHistory();
