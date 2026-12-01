@@ -693,8 +693,6 @@ a {
 
 .severity {
   border-color: var(--tone);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .maintenance-title .severity {
