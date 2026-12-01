@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { addUtcDays, DAY_MS, durationMs, HOUR_MS, startOfUtcDay, utcDayKey } from './time';
+import {
+  addUtcDays,
+  advanceClock,
+  DAY_MS,
+  durationMs,
+  HOUR_MS,
+  startOfUtcDay,
+  utcDayKey,
+} from './time';
 
 describe('utcDayKey', () => {
   it('returns the UTC calendar day', () => {
@@ -37,5 +45,17 @@ describe('durationMs', () => {
 
   it('has a day constant of 24 hours', () => {
     expect(DAY_MS).toBe(24 * HOUR_MS);
+  });
+});
+
+describe('advanceClock', () => {
+  it('AC3: moves the start instant forward by the elapsed milliseconds', () => {
+    const start = new Date('2026-10-01T12:00:00Z');
+    expect(advanceClock(start, 90_000).toISOString()).toBe('2026-10-01T12:01:30.000Z');
+  });
+
+  it('AC3: returns the start instant when no time has passed', () => {
+    const start = new Date('2026-10-01T12:00:00Z');
+    expect(advanceClock(start, 0).getTime()).toBe(start.getTime());
   });
 });

@@ -24,3 +24,8 @@ export function addUtcDays(instant: Instant, days: number): Date {
 export function durationMs(start: Instant, end: Instant): number {
   return toDate(end).getTime() - toDate(start).getTime();
 }
+
+/** The instant `elapsedMs` after `start`: a page clock that starts at a fixed time. */
+export function advanceClock(start: Date, elapsedMs: number): Date {
+  return new Date(start.getTime() + elapsedMs);
+}

@@ -1,16 +1,24 @@
 import './style.css';
 import { incidents, NOW, services } from './data';
-import { formatDateTime, formatDay, formatIncidentDuration, formatRange } from './lib/format';
+import {
+  formatDateTime,
+  formatDay,
+  formatIncidentDuration,
+  formatLocalDateTime,
+  formatRange,
+} from './lib/format';
 import {
   activeIncidents,
   affectedServiceNames,
   groupByDay,
+  incidentFreshness,
   incidentState,
   pastIncidents,
   upcomingMaintenance,
   updatesNewestFirst,
 } from './lib/incidents';
 import { overallStatus, STATUS_LABEL, UPDATE_LABEL } from './lib/status';
+import { advanceClock } from './lib/time';
 import type { Incident, Service, ServiceStatus } from './lib/types';
 
 type Child = Node | string;
@@ -126,6 +134,27 @@ function incidentMeta(incident: Incident): HTMLElement {
   return el('p', { class: 'incident-meta' }, parts);
 }
 
+const REFRESH_MS = 30_000;
+
+/** The page's clock: the fixed NOW plus the time the page has been open. */
+function pageNow(): Date {
+  return advanceClock(NOW, performance.now());
+}
+
+/** "Last updated 12 minutes ago" for an active incident, with the exact time on hover. */
+function freshness(incident: Incident): HTMLElement {
+  const node = el('time', { class: 'incident-freshness' });
+  const refresh = (): void => {
+    const state = incidentFreshness(incident, pageNow());
+    node.setAttribute('datetime', state.at);
+    node.setAttribute('title', formatLocalDateTime(state.at));
+    node.textContent = state.text;
+  };
+  refresh();
+  setInterval(refresh, REFRESH_MS);
+  return el('p', { class: 'incident-meta' }, [node]);
+}
+
 function affects(incident: Incident): HTMLElement {
   return el('p', { class: 'incident-affects' }, [
     el('span', { class: 'muted' }, ['Affects ']),
@@ -133,7 +162,7 @@ function affects(incident: Incident): HTMLElement {
   ]);
 }
 
-function incidentDetails(incident: Incident, open = false): HTMLDetailsElement {
+function incidentDetails(incident: Incident, open = false, fresh = false): HTMLDetailsElement {
   const details = el('details', { class: `incident tone-${toneOf(incident)}` }, [
     el('summary', { class: 'incident-summary' }, [
       el('span', { class: 'incident-heading' }, [
@@ -141,6 +170,7 @@ function incidentDetails(incident: Incident, open = false): HTMLDetailsElement {
         badge(toneOf(incident)),
       ]),
       incidentMeta(incident),
+      ...(fresh ? [freshness(incident)] : []),
       affects(incident),
       icon('chevron', 'chevron'),
     ]),
@@ -156,7 +186,7 @@ function renderActive(): void {
   byId('active').replaceChildren(
     el('section', { class: 'notice', 'aria-labelledby': 'active-heading' }, [
       el('h2', { id: 'active-heading', class: 'notice-heading' }, ['Active incidents']),
-      ...active.map((i) => incidentDetails(i, true)),
+      ...active.map((i) => incidentDetails(i, true, true)),
     ]),
   );
 }
