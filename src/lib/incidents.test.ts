@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   activeIncidents,
   affectedServiceNames,
+  emptyHistoryMessage,
   filterByService,
   groupByDay,
   historyStart,
@@ -216,5 +217,19 @@ describe('searchForService', () => {
 
   it('AC5: is empty for all services', () => {
     expect(searchForService(null)).toBe('');
+  });
+});
+
+describe('emptyHistoryMessage', () => {
+  const svcs = [
+    { id: 'git', name: 'Git operations', description: '', status: 'operational' as const },
+  ];
+
+  it('AC4: names the selected service', () => {
+    expect(emptyHistoryMessage(svcs, 'git')).toBe('No past incidents for Git operations.');
+  });
+
+  it('keeps the unfiltered text for all services', () => {
+    expect(emptyHistoryMessage(svcs, null)).toBe('No incidents reported in the last 90 days.');
   });
 });
