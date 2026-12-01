@@ -65,3 +65,11 @@ export function updatesNewestFirst(incident: Incident): IncidentUpdate[] {
 export function affectedServiceNames(incident: Incident, services: Service[]): string[] {
   return services.filter((s) => incident.affectedServiceIds.includes(s.id)).map((s) => s.name);
 }
+
+/** The line under an incident title: the service name for one service, a count for several, null for none. */
+export function affectedServicesLabel(incident: Incident, services: Service[]): string | null {
+  const names = affectedServiceNames(incident, services);
+  if (names.length === 0) return null;
+  if (names.length === 1) return `Affects ${names[0]}`;
+  return `Affects ${names.length} services`;
+}
