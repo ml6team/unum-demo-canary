@@ -690,3 +690,12 @@ a {
     transition: none;
   }
 }
+
+.severity {
+  border-color: var(--tone);
+}
+
+.maintenance-title .severity {
+  margin-left: 8px;
+  vertical-align: middle;
+}

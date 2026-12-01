@@ -1,5 +1,5 @@
 import { addUtcDays, startOfUtcDay, utcDayKey } from './time';
-import type { Incident, IncidentUpdate, Service } from './types';
+import type { Impact, Incident, IncidentUpdate, Service } from './types';
 
 export const HISTORY_DAYS = 90;
 
@@ -64,4 +64,15 @@ export function updatesNewestFirst(incident: Incident): IncidentUpdate[] {
 /** Names of the services an incident affects, in the order the services are listed. */
 export function affectedServiceNames(incident: Incident, services: Service[]): string[] {
   return services.filter((s) => incident.affectedServiceIds.includes(s.id)).map((s) => s.name);
+}
+
+const SEVERITY_LABEL: Record<Impact, string> = {
+  degraded: 'Minor',
+  'partial-outage': 'Major',
+  'major-outage': 'Critical',
+};
+
+/** The severity shown on an incident card, from its stored impact; null when it has none. */
+export function severityLabel(incident: { impact?: Impact | null }): string | null {
+  return incident.impact ? (SEVERITY_LABEL[incident.impact] ?? null) : null;
 }
