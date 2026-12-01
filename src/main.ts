@@ -3,7 +3,7 @@ import { incidents, NOW, services } from './data';
 import { formatDateTime, formatDay, formatIncidentDuration, formatRange } from './lib/format';
 import {
   activeIncidents,
-  affectedServiceNames,
+  affectedServicesLabel,
   groupByDay,
   incidentState,
   pastIncidents,
@@ -126,11 +126,9 @@ function incidentMeta(incident: Incident): HTMLElement {
   return el('p', { class: 'incident-meta' }, parts);
 }
 
-function affects(incident: Incident): HTMLElement {
-  return el('p', { class: 'incident-affects' }, [
-    el('span', { class: 'muted' }, ['Affects ']),
-    affectedServiceNames(incident, services).join(', '),
-  ]);
+function affects(incident: Incident): HTMLElement | string {
+  const label = affectedServicesLabel(incident, services);
+  return label === null ? '' : el('p', { class: 'incident-affects' }, [label]);
 }
 
 function incidentDetails(incident: Incident, open = false): HTMLDetailsElement {
