@@ -49,3 +49,31 @@ export function formatDuration(ms: number): string {
 export function formatIncidentDuration(start: string, end: string): string {
   return formatDuration(durationMs(start, end));
 }
+
+/** "less than a minute ago", "12 minutes ago", "3 hours ago", "2 days ago". */
+export function formatRelativeTime(from: string, now: Date): string {
+  const minutes = Math.max(0, Math.floor(durationMs(from, now) / MINUTE_MS));
+  if (minutes < 1) return 'less than a minute ago';
+  const unit = (count: number, name: string) => `${count} ${name}${count === 1 ? '' : 's'} ago`;
+  if (minutes < 60) return unit(minutes, 'minute');
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return unit(hours, 'hour');
+  return unit(Math.floor(hours / 24), 'day');
+}
+
+/** "1 Dec 2026, 10:42 CET" in the given time zone, by default the visitor's own. */
+export function formatLocalDateTime(iso: string, timeZone?: string): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZoneName: 'short',
+    timeZone,
+  }).formatToParts(new Date(iso));
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('day')} ${get('month')} ${get('year')}, ${get('hour')}:${get('minute')} ${get('timeZoneName')}`;
+}
