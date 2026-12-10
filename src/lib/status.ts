@@ -58,3 +58,11 @@ export const UPDATE_LABEL: Record<IncidentUpdateStatus, string> = {
   'in-progress': 'In progress',
   completed: 'Completed',
 };
+
+/** Text for how many of the given services are operational, e.g. "5 of 6 operational". */
+export function operationalSummary(services: Service[]): string {
+  const operational = services.filter((s) => s.status === 'operational').length;
+  return operational === services.length
+    ? `All ${services.length} operational`
+    : `${operational} of ${services.length} operational`;
+}
