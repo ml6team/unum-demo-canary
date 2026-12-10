@@ -8,8 +8,11 @@ Data comes from the JSON fixtures in `src/data/`. The page's current time is fix
 
 Requires Node 22 or later.
 
+The page needs the status API running next to it.
+
 ```sh
 npm ci
+npm run api        # status API on http://localhost:8787, start it first
 npm run dev        # http://localhost:5173/unum-demo-canary/
 npm test
 npm run build      # outputs dist/
