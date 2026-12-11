@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { compareSeverity, overallStatus, STATUS_LABEL, UPDATE_LABEL, worstStatus } from './status';
+import {
+  compareSeverity,
+  operationalSummary,
+  overallStatus,
+  STATUS_LABEL,
+  UPDATE_LABEL,
+  worstStatus,
+} from './status';
 import type { Service, ServiceStatus } from './types';
 
 function service(id: string, status: ServiceStatus): Service {
@@ -67,5 +74,32 @@ describe('UPDATE_LABEL', () => {
   it('labels incident and maintenance updates', () => {
     expect(UPDATE_LABEL.investigating).toBe('Investigating');
     expect(UPDATE_LABEL['in-progress']).toBe('In progress');
+  });
+});
+
+describe('operationalSummary', () => {
+  it('AC1: says how many of the listed services are operational', () => {
+    const list = [
+      service('a', 'operational'),
+      service('b', 'operational'),
+      service('c', 'degraded'),
+    ];
+    expect(operationalSummary(list)).toBe('2 of 3 operational');
+  });
+
+  it('AC2: counts only the operational status', () => {
+    const list: Service[] = [
+      service('a', 'degraded'),
+      service('b', 'partial-outage'),
+      service('c', 'major-outage'),
+      service('d', 'operational'),
+    ];
+    expect(operationalSummary(list)).toBe('1 of 4 operational');
+    expect(operationalSummary(list.slice(0, 3))).toBe('0 of 3 operational');
+  });
+
+  it('AC3: says All M operational when every service is operational', () => {
+    const list = [service('a', 'operational'), service('b', 'operational')];
+    expect(operationalSummary(list)).toBe('All 2 operational');
   });
 });
