@@ -439,6 +439,36 @@ a {
   margin-bottom: 4px;
 }
 
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.filter-label {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.filter-select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 10px;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.filter-select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .day {
   padding-top: 20px;
 }
