@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   activeIncidents,
   affectedServiceNames,
+  affectedServicesLabel,
   groupByDay,
   historyStart,
   incidentState,
@@ -153,5 +154,48 @@ describe('affectedServiceNames', () => {
       affectedServiceIds: ['web', 'gone', 'api'],
     });
     expect(affectedServiceNames(subject, services)).toEqual(['API', 'Web app']);
+  });
+});
+
+describe('affectedServicesLabel', () => {
+  const services = [
+    { id: 'api', name: 'API', description: '', status: 'operational' as const },
+    { id: 'web', name: 'Web app', description: '', status: 'operational' as const },
+    { id: 'git', name: 'Payments', description: '', status: 'operational' as const },
+  ];
+
+  it('AC1: shows the count for three affected services', () => {
+    const subject = incident('a', '2026-09-09T09:12:00Z', null, {
+      affectedServiceIds: ['api', 'web', 'git'],
+    });
+    expect(affectedServicesLabel(subject, services)).toBe('Affects 3 services');
+  });
+
+  it('AC2: names the service when exactly one is affected', () => {
+    const subject = incident('a', '2026-09-09T09:12:00Z', null, { affectedServiceIds: ['git'] });
+    expect(affectedServicesLabel(subject, services)).toBe('Affects Payments');
+  });
+
+  it('AC3: returns null when no service is affected', () => {
+    const subject = incident('a', '2026-09-09T09:12:00Z', null, { affectedServiceIds: [] });
+    expect(affectedServicesLabel(subject, services)).toBeNull();
+  });
+
+  it('AC4: gives a line for both active and resolved incidents', () => {
+    const active = incident('a', '2026-09-09T09:12:00Z', null, {
+      affectedServiceIds: ['api', 'web'],
+    });
+    const resolved = incident('b', '2026-09-09T09:12:00Z', '2026-09-09T10:00:00Z', {
+      affectedServiceIds: ['api', 'web'],
+    });
+    expect(affectedServicesLabel(active, services)).toBe('Affects 2 services');
+    expect(affectedServicesLabel(resolved, services)).toBe('Affects 2 services');
+  });
+
+  it('AC5: counts the services of that incident only', () => {
+    const one = incident('a', '2026-09-09T09:12:00Z', null, { affectedServiceIds: ['api'] });
+    const two = incident('b', '2026-09-09T09:12:00Z', null, { affectedServiceIds: ['api', 'web'] });
+    expect(affectedServicesLabel(one, services)).toBe('Affects API');
+    expect(affectedServicesLabel(two, services)).toBe('Affects 2 services');
   });
 });
