@@ -7,6 +7,7 @@ import {
   groupByDay,
   incidentState,
   pastIncidents,
+  severityLabel,
   upcomingMaintenance,
   updatesNewestFirst,
 } from './lib/incidents';
@@ -58,6 +59,17 @@ function toneOf(incident: Incident): Tone {
 function badge(tone: Tone): HTMLElement {
   const label = tone === 'maintenance' ? 'Maintenance' : STATUS_LABEL[tone];
   return el('span', { class: `badge tone-${tone}` }, [label]);
+}
+
+function severityBadge(incident: Incident): HTMLElement | null {
+  const label = severityLabel(incident);
+  if (label === null) return null;
+  return el('span', { class: `badge severity tone-${incident.impact}` }, [label]);
+}
+
+function severityBadgeList(incident: Incident): HTMLElement[] {
+  const node = severityBadge(incident);
+  return node ? [node] : [];
 }
 
 function time(iso: string, text: string): HTMLTimeElement {
@@ -139,6 +151,7 @@ function incidentDetails(incident: Incident, open = false): HTMLDetailsElement {
       el('span', { class: 'incident-heading' }, [
         el('span', { class: 'incident-title' }, [incident.title]),
         badge(toneOf(incident)),
+        ...severityBadgeList(incident),
       ]),
       incidentMeta(incident),
       affects(incident),
@@ -171,7 +184,7 @@ function renderMaintenance(): void {
         el('article', { class: 'maintenance tone-maintenance' }, [
           icon('maintenance', 'maintenance-icon'),
           el('div', { class: 'maintenance-text' }, [
-            el('h3', { class: 'maintenance-title' }, [m.title]),
+            el('h3', { class: 'maintenance-title' }, [m.title, ...severityBadgeList(m)]),
             el('p', { class: 'incident-meta' }, [
               el('span', { class: 'visually-hidden' }, ['Scheduled for ']),
               time(m.startedAt, formatRange(m.startedAt, m.resolvedAt)),

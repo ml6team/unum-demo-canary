@@ -6,6 +6,7 @@ import {
   historyStart,
   incidentState,
   pastIncidents,
+  severityLabel,
   upcomingMaintenance,
   updatesNewestFirst,
 } from './incidents';
@@ -153,5 +154,24 @@ describe('affectedServiceNames', () => {
       affectedServiceIds: ['web', 'gone', 'api'],
     });
     expect(affectedServiceNames(subject, services)).toEqual(['API', 'Web app']);
+  });
+});
+
+describe('severityLabel', () => {
+  it('AC1: maps degraded to Minor, partial-outage to Major and major-outage to Critical', () => {
+    expect(severityLabel({ impact: 'degraded' })).toBe('Minor');
+    expect(severityLabel({ impact: 'partial-outage' })).toBe('Major');
+    expect(severityLabel({ impact: 'major-outage' })).toBe('Critical');
+  });
+
+  it('AC3: returns null when the incident has no impact', () => {
+    expect(severityLabel({})).toBeNull();
+    expect(severityLabel({ impact: null })).toBeNull();
+  });
+
+  it('AC5: follows the impact of the incident data', () => {
+    const base = incident('a', '2026-09-01T10:00:00Z', '2026-09-01T11:00:00Z');
+    expect(severityLabel({ ...base, impact: 'degraded' })).toBe('Minor');
+    expect(severityLabel({ ...base, impact: 'major-outage' })).toBe('Critical');
   });
 });
