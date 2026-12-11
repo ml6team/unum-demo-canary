@@ -1,3 +1,4 @@
+import { formatRelativeTime } from './format';
 import { addUtcDays, startOfUtcDay, utcDayKey } from './time';
 import type { Incident, IncidentUpdate, Service } from './types';
 
@@ -64,4 +65,19 @@ export function updatesNewestFirst(incident: Incident): IncidentUpdate[] {
 /** Names of the services an incident affects, in the order the services are listed. */
 export function affectedServiceNames(incident: Incident, services: Service[]): string[] {
   return services.filter((s) => incident.affectedServiceIds.includes(s.id)).map((s) => s.name);
+}
+
+export interface IncidentFreshness {
+  prefix: 'Last updated' | 'Opened';
+  /** The instant the text is relative to. */
+  at: string;
+  text: string;
+}
+
+/** How fresh an incident's information is: its latest update, else the time it was opened. */
+export function incidentFreshness(incident: Incident, now: Date): IncidentFreshness {
+  const latest = updatesNewestFirst(incident)[0];
+  const prefix = latest ? 'Last updated' : 'Opened';
+  const at = latest ? latest.at : incident.startedAt;
+  return { prefix, at, text: `${prefix} ${formatRelativeTime(at, now)}` };
 }

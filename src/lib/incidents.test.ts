@@ -4,6 +4,7 @@ import {
   affectedServiceNames,
   groupByDay,
   historyStart,
+  incidentFreshness,
   incidentState,
   pastIncidents,
   upcomingMaintenance,
@@ -153,5 +154,36 @@ describe('affectedServiceNames', () => {
       affectedServiceIds: ['web', 'gone', 'api'],
     });
     expect(affectedServiceNames(subject, services)).toEqual(['API', 'Web app']);
+  });
+});
+
+describe('incidentFreshness', () => {
+  const update = (at: string) => ({ at, status: 'investigating' as const, body: 'x' });
+
+  it('AC1: uses the latest update, whatever the order of the updates', () => {
+    const i = incident('a', '2026-10-01T10:00:00Z', null, {
+      updates: [update('2026-10-01T11:48:00Z'), update('2026-10-01T10:30:00Z')],
+    });
+    expect(incidentFreshness(i, NOW)).toEqual({
+      prefix: 'Last updated',
+      at: '2026-10-01T11:48:00Z',
+      text: 'Last updated 12 minutes ago',
+    });
+  });
+
+  it('AC4: falls back to the time the incident was opened when it has no updates', () => {
+    const i = incident('b', '2026-10-01T09:00:00Z', null);
+    expect(incidentFreshness(i, NOW)).toEqual({
+      prefix: 'Opened',
+      at: '2026-10-01T09:00:00Z',
+      text: 'Opened 3 hours ago',
+    });
+  });
+
+  it('AC3: the text follows the clock it is given', () => {
+    const i = incident('c', '2026-10-01T11:00:00Z', null);
+    expect(incidentFreshness(i, NOW).text).toBe('Opened 1 hour ago');
+    expect(incidentFreshness(i, new Date('2026-10-01T12:30:00Z')).text).toBe('Opened 1 hour ago');
+    expect(incidentFreshness(i, new Date('2026-10-01T13:00:00Z')).text).toBe('Opened 2 hours ago');
   });
 });

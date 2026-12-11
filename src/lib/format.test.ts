@@ -4,7 +4,9 @@ import {
   formatDay,
   formatDuration,
   formatIncidentDuration,
+  formatLocalDateTime,
   formatRange,
+  formatRelativeTime,
   formatTime,
 } from './format';
 import { HOUR_MS, MINUTE_MS } from './time';
@@ -69,5 +71,47 @@ describe('formatDuration', () => {
 describe('formatIncidentDuration', () => {
   it('measures between two instants', () => {
     expect(formatIncidentDuration('2026-08-19T13:02:00Z', '2026-08-19T16:08:00Z')).toBe('3h 6m');
+  });
+});
+
+describe('formatRelativeTime', () => {
+  const now = new Date('2026-12-01T10:00:00Z');
+  const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
+
+  it('AC1: says "less than a minute ago" under a minute', () => {
+    expect(formatRelativeTime(ago(20_000), now)).toBe('less than a minute ago');
+  });
+
+  it('AC1: uses singular and plural minutes', () => {
+    expect(formatRelativeTime(ago(MINUTE_MS), now)).toBe('1 minute ago');
+    expect(formatRelativeTime(ago(12 * MINUTE_MS), now)).toBe('12 minutes ago');
+  });
+
+  it('AC1: switches to hours and days', () => {
+    expect(formatRelativeTime(ago(HOUR_MS), now)).toBe('1 hour ago');
+    expect(formatRelativeTime(ago(3 * HOUR_MS + 40 * MINUTE_MS), now)).toBe('3 hours ago');
+    expect(formatRelativeTime(ago(2 * 24 * HOUR_MS), now)).toBe('2 days ago');
+  });
+
+  it('AC3: moves from 12 to 13 minutes when a minute passes', () => {
+    const from = '2026-12-01T09:48:00Z';
+    expect(formatRelativeTime(from, new Date('2026-12-01T10:00:30Z'))).toBe('12 minutes ago');
+    expect(formatRelativeTime(from, new Date('2026-12-01T10:01:00Z'))).toBe('13 minutes ago');
+  });
+
+  it('AC1: never shows a negative time for an instant in the future', () => {
+    expect(formatRelativeTime(ago(-5 * MINUTE_MS), now)).toBe('less than a minute ago');
+  });
+});
+
+describe('formatLocalDateTime', () => {
+  it('AC2: shows the exact date and time in the given time zone', () => {
+    expect(formatLocalDateTime('2026-12-01T09:42:00Z', 'Europe/Brussels')).toBe(
+      '1 Dec 2026, 10:42 CET',
+    );
+  });
+
+  it('AC2: follows the time zone it is given', () => {
+    expect(formatLocalDateTime('2026-12-01T09:42:00Z', 'UTC')).toBe('1 Dec 2026, 09:42 UTC');
   });
 });
